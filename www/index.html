@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <title>EON ügyintézés</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-surface: #131c31;
+      --bg-row: #1e293b;
+      --bg-row-hover: #26334a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --accent-amber: #f59e0b;
+      --accent-blue: #3b82f6;
+      --danger: #ef4444;
+      --header-h: 48px;
+      --split-ratio: 50%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    #dashboard-view {
+      width: fit-content;
+      max-width: calc(100vw - 16px);
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 8px calc(132px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 12px;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--border-color);
+    }
+
+    .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .brand-text h1 { font-size: 1.08rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .brand-text p { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+
+    .quota-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      width: fit-content;
+    }
+
+    .view-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .view-btn.active { background: var(--bg-row-hover); color: #fff; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+    .btn-amber { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
+    .btn-ghost { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); }
+    .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .modules-list {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-row);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      overflow: hidden;
+      width: fit-content;
+      min-width: min(100%, 280px);
+      max-width: 100%;
+    }
+
+    .module-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      border-left: 4px solid var(--row-accent, var(--accent-blue));
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .module-row:last-child { border-bottom: none; }
+    .module-row:hover, .module-row:active { background: var(--bg-row-hover); }
+
+    .row-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--row-accent, var(--accent-blue));
+      flex-shrink: 0;
+    }
+
+    .row-main { flex: 0 1 auto; min-width: 0; }
+    .row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
+    .row-category { font-size: 0.68rem; text-transform: uppercase; font-weight: 700; color: var(--row-accent, var(--accent-blue)); letter-spacing: 0.03em; }
+    .row-title { font-size: 0.96rem; font-weight: 700; line-height: 1.25; }
+    .row-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; margin-top: 2px; max-width: 52ch; }
+
+    .row-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .icon-btn.delete:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .row-chevron { color: var(--text-muted); font-size: 0.85rem; padding-left: 2px; }
+
+    .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+    .status-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .status-missing { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .empty-state { padding: 28px 18px; text-align: center; color: var(--text-muted); }
+
+    body.force-mobile #dashboard-view { max-width: calc(100vw - 12px); }
+    body.force-desktop #dashboard-view { max-width: 96vw; }
+
+    @media (max-width: 640px) {
+      body:not(.force-desktop) .brand-text h1 { white-space: normal; }
+      body:not(.force-desktop) .module-row { flex-wrap: wrap; }
+      body:not(.force-desktop) .row-actions {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 8px;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+      }
+    }
+
+    #app-viewer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #0b1120;
+      z-index: 100;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .viewer-header {
+      min-height: var(--header-h);
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      gap: 6px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .viewer-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .btn-back {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-back:hover { background: var(--accent-amber); color: #0f172a; }
+    .viewer-title { font-size: 0.84rem; font-weight: 600; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .viewer-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .mini-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      flex-shrink: 0;
+    }
+
+    .mini-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .zoom-label { font-size: 0.76rem; color: #94a3b8; min-width: 40px; text-align: center; font-weight: 700; }
+
+    .viewer-stage { flex: 1; min-height: 0; display: flex; width: 100%; overflow: hidden; position: relative; }
+    .pane { flex: 1; min-width: 0; min-height: 0; height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; position: relative; }
+    .pane-secondary { display: none; border-left: 3px solid var(--accent-amber); }
+    body.split-active .pane-primary { flex: 0 0 var(--split-ratio); }
+    body.split-active .pane-secondary { display: block; flex: 1 1 auto; }
+    .split-divider { display: none; width: 14px; background: #1e293b; cursor: col-resize; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.75rem; flex-shrink: 0; touch-action: none; }
+    body.split-active .split-divider { display: flex; }
+
+    .pane iframe { width: 100%; height: 100%; min-height: 100%; border: none; display: block; transform-origin: top left; }
+    body.force-desktop .pane iframe { min-width: 1080px; }
+
+    .shot-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.98);
+      border-top: 1px solid var(--border-color);
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 140;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 58dvh;
+    }
+
+    .shot-drawer.open { display: flex; }
+    .shot-drawer-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700; color: #e2e8f0; }
+    .shot-strip { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .shot-row { display: flex; align-items: center; gap: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 8px; }
+    .shot-row img { width: 92px; height: 58px; object-fit: cover; border-radius: 6px; background: #0b1120; flex-shrink: 0; }
+    .shot-row-label { flex: 1; min-width: 0; font-size: 0.84rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .shot-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .shot-row-actions button { width: 38px; height: 38px; border: none; border-radius: 8px; background: #334155; color: #fff; font-size: 0.86rem; cursor: pointer; }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86); z-index: 250; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { background: var(--bg-row); border: 1px solid var(--border-color); border-radius: 16px; width: 100%; max-width: 600px; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-box.wide { max-width: 960px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border-color); background: #0f172a; flex-shrink: 0; }
+    .modal-header h2 { font-size: 1.05rem; font-weight: 700; }
+    .modal-body { padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.84rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    .form-control { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; background: #0f172a; border: 1px solid var(--border-color); color: #fff; font-size: 0.94rem; }
+    .check-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px; margin-bottom: 8px; border-radius: 10px; background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.2); font-size: 0.9rem; cursor: pointer; }
+    .check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent-blue); flex-shrink: 0; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-color); background: #0f172a; flex-shrink: 0; }
+
+    body.force-mobile .modal-overlay, body.force-mobile .shot-drawer { padding: 0; }
+    body.force-mobile .modal-box, body.force-mobile .modal-box.wide { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border-radius: 0; border: none; }
+    body.force-mobile .shot-drawer { top: 0; max-height: none; border-top: none; padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+
+    @media (max-width: 768px) {
+      body:not(.force-desktop) .form-row { grid-template-columns: 1fr; }
+      body:not(.force-desktop) .modal-overlay { padding: 0; }
+      body:not(.force-desktop) .modal-box, body:not(.force-desktop) .modal-box.wide { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border-radius: 0; border: none; }
+      body:not(.force-desktop) .shot-drawer { top: 0; max-height: none; border-top: none; padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+      body:not(.force-desktop) .modal-footer .btn { flex: 1 1 auto; }
+    }
+
+    .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+    .editor-toolbar .btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .editor-canvas-wrap { background: #0b1120; border: 1px solid #334155; border-radius: 12px; overflow: auto; flex: 1; min-height: 240px; display: flex; justify-content: center; align-items: flex-start; padding: 8px; }
+    #shot-canvas { max-width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+
+    .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%) translateY(14px); background: #1e293b; color: #fff; border: 1px solid #475569; padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; opacity: 0; pointer-events: none; z-index: 400; transition: all 0.2s; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <div id="dashboard-view">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-icon"><img src="logo.jpg" alt="EON ügyintézés logó"></div>
+        <div class="brand-text">
+          <h1>EON ügyintézés</h1>
+          <p>Ács János E.V. • Mobil Portál</p>
+        </div>
+        <div class="quota-pill" title="Napi fennmaradó e-mail küldési kvóta">
+          <i class="fa-solid fa-envelope"></i>
+          <span>E-mail kvóta: <strong id="email-quota">-</strong></span>
+        </div>
+      </div>
+      <div class="top-controls">
+        <div class="view-switcher">
+          <button type="button" class="view-btn" data-mode="auto" onclick="setViewMode('auto')"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</button>
+          <button type="button" class="view-btn" data-mode="mobile" onclick="setViewMode('mobile')"><i class="fa-solid fa-mobile-screen-button"></i> Mobil</button>
+          <button type="button" class="view-btn" data-mode="desktop" onclick="setViewMode('desktop')"><i class="fa-solid fa-desktop"></i> Asztali</button>
+        </div>
+        <button type="button" class="btn btn-ghost" onclick="openSettingsModal()"><i class="fa-solid fa-sliders"></i> Beállítások</button>
+        <button type="button" class="btn btn-amber" onclick="openShotDrawer(true)"><i class="fa-solid fa-images"></i> Képek (<span id="shot-count">0</span>)</button>
+        <button type="button" class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Új</button>
+      </div>
+    </div>
+    <div id="modules-container" class="modules-list"></div>
+  </div>
+
+  <div id="app-viewer">
+    <div class="viewer-header">
+      <div class="viewer-left">
+        <button type="button" class="btn-back" onclick="closeApp()"><i class="fa-solid fa-arrow-left"></i> Vissza</button>
+        <div class="viewer-title" id="viewer-title">Alkalmazás</div>
+      </div>
+      <div class="viewer-right">
+        <button type="button" class="mini-btn" title="Kicsinyítés" onclick="changeZoom(-10)"><i class="fa-solid fa-minus"></i></button>
+        <span class="zoom-label" id="zoom-label">100%</span>
+        <button type="button" class="mini-btn" title="Nagyítás" onclick="changeZoom(10)"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" class="mini-btn" title="Illesztés" onclick="setZoom(100)"><i class="fa-solid fa-expand"></i></button>
+        <button type="button" class="mini-btn" id="split-btn" title="Osztott nézet" onclick="toggleSplitView()"><i class="fa-solid fa-table-columns"></i></button>
+        <button type="button" class="mini-btn" title="Képernyőkép" onclick="captureScreen()"><i class="fa-solid fa-camera"></i></button>
+        <button type="button" class="mini-btn" title="Galéria" onclick="toggleShotDrawer()"><i class="fa-solid fa-images"></i></button>
+        <button type="button" class="mini-btn" title="Nézetváltás" onclick="cycleViewMode()"><i class="fa-solid fa-mobile-screen" id="viewer-mode-icon"></i></button>
+        <button type="button" class="mini-btn" title="Újratöltés" onclick="reloadApp()"><i class="fa-solid fa-rotate-right"></i></button>
+        <button type="button" class="mini-btn" title="Új lap" onclick="openExternal()"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+      </div>
+    </div>
+
+    <div class="viewer-stage" id="viewer-stage">
+      <div class="pane pane-primary" id="pane-primary">
+        <iframe id="app-iframe" allow="clipboard-read; clipboard-write; camera; geolocation; display-capture" allowfullscreen></iframe>
+      </div>
+      <div class="split-divider" id="split-divider" title="Húzd az arányhoz">⋮</div>
+      <div class="pane pane-secondary" id="pane-secondary">
+        <iframe id="split-iframe" allow="clipboard-read; clipboard-write; camera; geolocation; display-capture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="shot-drawer" id="shot-drawer">
+    <div class="shot-drawer-top">
+      <span><i class="fa-solid fa-camera"></i> Képernyőkép-tár (<span id="drawer-count">0</span>)</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="btn btn-amber btn-sm" onclick="exportShotsPdf()"><i class="fa-solid fa-file-pdf"></i> PDF csomag</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('import-shot-file').click()"><i class="fa-solid fa-upload"></i> Kép betöltés</button>
+        <input type="file" id="import-shot-file" accept="image/*" style="display:none" onchange="importShotFile(event)">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="openShotDrawer(false)"><i class="fa-solid fa-xmark"></i> Bezár</button>
+      </div>
+    </div>
+    <div class="shot-strip" id="shot-strip"></div>
+  </div>
+
+  <div id="module-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-title">Alkalmazás hozzáadása</h2>
+        <button type="button" class="icon-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="module-form" onsubmit="handleSave(event)" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="modal-body">
+          <input type="hidden" id="mod-id">
+          <div class="form-group"><label>Megnevezés</label><input type="text" id="mod-title" class="form-control" required></div>
+          <div class="form-group"><label>Kategória</label><input type="text" id="mod-category" class="form-control"></div>
+          <div class="form-group"><label>Leírás</label><textarea id="mod-desc" class="form-control" rows="3"></textarea></div>
+          <div class="form-group"><label>Web App URL</label><input type="url" id="mod-url" class="form-control"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Ikon</label>
+              <select id="mod-icon" class="form-control">
+                <option value="bolt">Villám</option>
+                <option value="file-signature">Dokumentum</option>
+                <option value="calculator">Kalkulátor</option>
+                <option value="envelope">E-mail</option>
+                <option value="plug">Csatlakozó</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Szín</label>
+              <select id="mod-color" class="form-control">
+                <option value="#f59e0b">Borostyán</option>
+                <option value="#3b82f6">E.ON Kék</option>
+                <option value="#10b981">Zöld</option>
+                <option value="#8b5cf6">Lila</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Mégse</button>
+          <button type="submit" class="btn btn-primary" id="save-btn">Mentés</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Képernyőkép &amp; Nézet beállítások</h2>
+        <button type="button" class="icon-btn" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Vízjegy szöveg</label><input type="text" id="set-watermark-text" class="form-control"></div>
+        <div class="form-group"><label>Apps Script kvóta/szinkron URL (opcionális)</label><input type="url" id="set-sync-url" class="form-control" placeholder="https://script.google.com/macros/s/.../exec"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Formátum</label>
+            <select id="set-format" class="form-control">
+              <option value="image/png">PNG (veszteségmentes)</option>
+              <option value="image/jpeg">JPEG (gyors / kisebb)</option>
+              <option value="image/webp">WebP (modern tömörítés)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Minőség (0.4 - 1.0)</label><input type="number" step="0.05" min="0.4" max="1" id="set-quality" class="form-control"></div>
+        </div>
+        <label class="check-row"><input type="checkbox" id="set-autocrop"> Automatikus keret-/széligazítás (Crop)</label>
+        <label class="check-row"><input type="checkbox" id="set-watermark"> Vízjegy és dátumbélyegző ráégetése</label>
+        <label class="check-row"><input type="checkbox" id="set-orient"> Automatikus álló/fekvő igazítás</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeSettingsModal()">Mégse</button>
+        <button type="button" class="btn btn-primary" onclick="saveSettingsFromModal()">Mentés</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor-modal" class="modal-overlay">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h2>Képernyőkép jelölő &amp; kitakaró</h2>
+        <button type="button" class="icon-btn" onclick="closeEditorModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;">
+        <div class="editor-toolbar">
+          <button type="button" class="btn btn-ghost btn-sm active" id="tool-pen" onclick="setEditorTool('pen')"><i class="fa-solid fa-pen"></i> Filc</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-rect" onclick="setEditorTool('rect')"><i class="fa-regular fa-square"></i> Keret</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-arrow" onclick="setEditorTool('arrow')"><i class="fa-solid fa-arrow-right"></i> Nyíl</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-redact" onclick="setEditorTool('redact')"><i class="fa-solid fa-eye-slash"></i> Kitakarás</button>
+          <input type="color" id="editor-color" value="#ef4444" style="width:42px;height:36px;border:none;background:none;">
+        </div>
+        <div class="editor-canvas-wrap"><canvas id="shot-canvas"></canvas></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="copyEditedToClipboard()"><i class="fa-regular fa-copy"></i> Vágólapra</button>
+        <button type="button" class="btn btn-amber" onclick="saveEditedShot(true)"><i class="fa-solid fa-download"></i> Letöltés + Tár</button>
+        <button type="button" class="btn btn-primary" onclick="saveEditedShot(false)"><i class="fa-solid fa-check"></i> Mentés a tárba</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_MODS = 'EON_PORTAL_MODULES_V1';
+    const STORAGE_SET = 'EON_PORTAL_SETTINGS_V2';
+
+    const DEFAULT_MODULES = [
+      { id: 'mod_arajanlat', title: 'Árajánlatkészítő', description: 'Tételes árajánlatok, kalkulációk, PDF generálás és ügyfélkövetés.', url: '', category: 'Ügyvitel & Kalkuláció', icon: 'bolt', color: '#f59e0b' },
+      { id: 'mod_eon', title: 'E.ON Dokumentumkezelő', description: 'Mérőhelyi adatlapok, C1/C2, meghatalmazások és e-mail kiküldő rendszer.', url: '', category: 'Szolgáltatói Ügyintézés', icon: 'file-signature', color: '#3b82f6' }
+    ];
+
+    let currentModules = [];
+    let activeUrl = '';
+    let shots = [];
+    let editingShotId = null;
+    let editorTool = 'pen';
+    let isDrawing = false, startX = 0, startY = 0, snapshotData = null;
+
+    let settings = {
+      viewMode: 'auto', zoom: 100, splitRatio: 50,
+      autoCrop: true, watermark: true, watermarkText: 'Ács János E.V.',
+      format: 'image/png', quality: 0.9, orientationAdapt: true, syncUrl: ''
+    };
+
+    window.onload = function() {
+      initOrientationWatcher();
+      initSplitDrag();
+      initPasteHandler();
+      loadLocalState();
+      if (settings.syncUrl) fetchRemoteQuota(settings.syncUrl);
+    };
+
+    function loadLocalState() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_SET) || '{}');
+        applySettings(s, false);
+      } catch {}
+      try {
+        const m = JSON.parse(localStorage.getItem(STORAGE_MODS) || 'null');
+        currentModules = Array.isArray(m) && m.length ? m : DEFAULT_MODULES.slice();
+      } catch {
+        currentModules = DEFAULT_MODULES.slice();
+      }
+      renderModules(currentModules);
+      renderEmailQuota(null);
+    }
+
+    function persistModules(mods) {
+      currentModules = mods;
+      localStorage.setItem(STORAGE_MODS, JSON.stringify(currentModules));
+      renderModules(currentModules);
+    }
+
+    async function fetchRemoteQuota(url) {
+      try {
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=state');
+        const data = await res.json();
+        if (data && typeof data.emailQuota !== 'undefined') renderEmailQuota(data.emailQuota);
+      } catch {}
+    }
+
+    function renderEmailQuota(quota) {
+      const el = document.getElementById('email-quota');
+      if (!el) return;
+      el.textContent = (typeof quota === 'number' || (typeof quota === 'string' && quota.length)) ? String(quota) : '-';
+    }
+
+    function applySettings(next, persist = true) {
+      settings = Object.assign({}, settings, next || {});
+      applyViewMode(settings.viewMode);
+      setZoom(settings.zoom, false);
+      document.documentElement.style.setProperty('--split-ratio', settings.splitRatio + '%');
+      document.body.classList.toggle('auto-orient', !!settings.orientationAdapt);
+      if (persist) localStorage.setItem(STORAGE_SET, JSON.stringify(settings));
+    }
+
+    function applyViewMode(mode) {
+      settings.viewMode = ['auto', 'mobile', 'desktop'].includes(mode) ? mode : 'auto';
+      document.body.classList.remove('force-mobile', 'force-desktop');
+      if (settings.viewMode === 'mobile') document.body.classList.add('force-mobile');
+      if (settings.viewMode === 'desktop') document.body.classList.add('force-desktop');
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === settings.viewMode));
+      const icon = document.getElementById('viewer-mode-icon');
+      if (icon) icon.className = settings.viewMode === 'desktop' ? 'fa-solid fa-desktop' : (settings.viewMode === 'mobile' ? 'fa-solid fa-mobile-screen-button' : 'fa-solid fa-wand-magic-sparkles');
+    }
+
+    function setViewMode(mode) { applySettings({ viewMode: mode }); toast('Nézet: ' + mode); }
+    function cycleViewMode() { const o = ['auto', 'mobile', 'desktop']; setViewMode(o[(o.indexOf(settings.viewMode) + 1) % o.length]); }
+
+    function setZoom(val, persist = true) {
+      const z = Math.max(75, Math.min(150, Number(val) || 100));
+      settings.zoom = z;
+      document.getElementById('zoom-label').textContent = z + '%';
+      const scale = z / 100;
+      document.querySelectorAll('.pane iframe').forEach(f => {
+        f.style.transform = `scale(${scale})`;
+        f.style.width = (100 / scale) + '%';
+        f.style.height = (100 / scale) + '%';
+      });
+      if (persist) localStorage.setItem(STORAGE_SET, JSON.stringify(settings));
+    }
+    function changeZoom(delta) { setZoom(settings.zoom + delta); }
+
+    function initOrientationWatcher() {
+      const update = () => {
+        const land = window.innerWidth > window.innerHeight;
+        document.body.classList.toggle('orient-landscape', land);
+        if (settings.orientationAdapt && land && document.getElementById('app-viewer').style.display === 'flex' && window.innerWidth >= 900) {
+          document.body.classList.add('split-active');
+          document.getElementById('split-btn').classList.add('active');
+          ensureSplitSecondaryLoaded();
+        }
+      };
+      window.addEventListener('resize', update);
+      window.addEventListener('orientationchange', update);
+      update();
+    }
+
+    function toggleSplitView() {
+      const active = document.body.classList.toggle('split-active');
+      document.getElementById('split-btn').classList.toggle('active', active);
+      if (active) ensureSplitSecondaryLoaded();
+    }
+
+    function ensureSplitSecondaryLoaded() {
+      const sec = document.getElementById('split-iframe');
+      if (!sec.src || sec.src === 'about:blank') {
+        const other = currentModules.find(m => m.url && m.url.trim() !== activeUrl);
+        if (other) sec.src = other.url.trim();
+      }
+    }
+
+    function initSplitDrag() {
+      const div = document.getElementById('split-divider');
+      let dragging = false;
+      div.addEventListener('pointerdown', () => { dragging = true; });
+      window.addEventListener('pointerup', () => { if (dragging) { dragging = false; localStorage.setItem(STORAGE_SET, JSON.stringify(settings)); } });
+      window.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const stage = document.getElementById('viewer-stage').getBoundingClientRect();
+        const pct = Math.max(25, Math.min(75, ((e.clientX - stage.left) / stage.width) * 100));
+        settings.splitRatio = Math.round(pct);
+        document.documentElement.style.setProperty('--split-ratio', settings.splitRatio + '%');
+      });
+    }
+
+    function renderModules(modules) {
+      currentModules = modules || [];
+      const c = document.getElementById('modules-container');
+      if (!currentModules.length) {
+        c.innerHTML = '<div class="empty-state">Még nincs felvett modul. Kattints az <strong>Új</strong> gombra.</div>';
+        return;
+      }
+      c.innerHTML = currentModules.map((mod, idx) => {
+        const hasUrl = mod.url && mod.url.trim().length > 5;
+        return `<div class="module-row" style="--row-accent:${mod.color || '#3b82f6'}" onclick="openApp('${mod.id}')">
+          <div class="row-icon"><i class="fa-solid fa-${mod.icon || 'bolt'}"></i></div>
+          <div class="row-main">
+            <div class="row-meta">
+              <span class="row-category">${esc(mod.category || 'Alkalmazás')}</span>
+              <span class="status-badge ${hasUrl ? 'status-ok' : 'status-missing'}">${hasUrl ? 'Link OK' : 'Hiányzik'}</span>
+            </div>
+            <div class="row-title">${esc(mod.title)}</div>
+            <div class="row-desc">${esc(mod.description || '')}</div>
+          </div>
+          <div class="row-actions" onclick="event.stopPropagation()">
+            <button type="button" class="icon-btn" title="Feljebb" ${idx === 0 ? 'disabled' : ''} onclick="moveModule(${idx}, -1)"><i class="fa-solid fa-arrow-up"></i></button>
+            <button type="button" class="icon-btn" title="Lejjebb" ${idx === currentModules.length - 1 ? 'disabled' : ''} onclick="moveModule(${idx}, 1)"><i class="fa-solid fa-arrow-down"></i></button>
+            <button type="button" class="icon-btn" title="Szerkesztés" onclick="openModal('${mod.id}')"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" class="icon-btn delete" title="Törlés" onclick="confirmDelete('${mod.id}','${esc(mod.title)}')"><i class="fa-solid fa-trash"></i></button>
+            <span class="row-chevron"><i class="fa-solid fa-chevron-right"></i></span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function moveModule(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= currentModules.length) return;
+      const copy = currentModules.slice();
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      persistModules(copy);
+      toast('Sorrend mentve');
+    }
+
+    function openApp(id) {
+      const mod = currentModules.find(m => m.id === id);
+      if (!mod) return;
+      if (!mod.url || mod.url.trim().length < 5) { openModal(id); return; }
+      activeUrl = mod.url.trim();
+      document.getElementById('viewer-title').textContent = mod.title;
+      document.getElementById('app-iframe').src = activeUrl;
+      document.getElementById('dashboard-view').style.display = 'none';
+      document.getElementById('app-viewer').style.display = 'flex';
+      setZoom(settings.zoom, false);
+    }
+
+    function closeApp() {
+      document.body.classList.remove('split-active');
+      document.getElementById('split-btn').classList.remove('active');
+      document.getElementById('app-viewer').style.display = 'none';
+      document.getElementById('app-iframe').src = 'about:blank';
+      document.getElementById('split-iframe').src = 'about:blank';
+      document.getElementById('dashboard-view').style.display = 'block';
+    }
+
+    function reloadApp() { if (activeUrl) document.getElementById('app-iframe').src = activeUrl; }
+    function openExternal() { if (activeUrl) window.open(activeUrl, '_blank'); }
+
+    async function captureScreen() {
+      const viewerVisible = document.getElementById('app-viewer').style.display === 'flex';
+      try {
+        let canvas;
+        if (!viewerVisible && window.html2canvas) {
+          canvas = await html2canvas(document.getElementById('dashboard-view'), { backgroundColor: '#0f172a', scale: 1.5 });
+        } else if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+          const track = stream.getVideoTracks()[0];
+          const video = document.createElement('video');
+          video.srcObject = stream;
+          await video.play();
+          canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+          canvas.getContext('2d').drawImage(video, 0, 0);
+          track.stop();
+        } else {
+          toast('Használd a Kép betöltés gombot!');
+          openShotDrawer(true);
+          return;
+        }
+        if (settings.autoCrop) canvas = autoCropCanvas(canvas);
+        if (settings.watermark) applyWatermark(canvas);
+        const dataUrl = canvas.toDataURL(settings.format, settings.quality);
+        addShot(dataUrl, document.getElementById('viewer-title').textContent || 'Portal');
+        downloadDataUrl(dataUrl, makeFileName());
+        openShotDrawer(true);
+        toast('Képernyőkép mentve');
+      } catch {
+        toast('Képernyőkép megszakítva');
+        openShotDrawer(true);
+      }
+    }
+
+    function autoCropCanvas(srcCanvas) {
+      const ctx = srcCanvas.getContext('2d');
+      const { width: w, height: h } = srcCanvas;
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const bgR = data[0], bgG = data[1], bgB = data[2];
+      let top = 0, bottom = h - 1, left = 0, right = w - 1;
+      const diff = (i) => Math.abs(data[i] - bgR) + Math.abs(data[i+1] - bgG) + Math.abs(data[i+2] - bgB) > 18;
+      outerTop: for (; top < h; top++) for (let x = 0; x < w; x += 4) if (diff((top*w+x)*4)) break outerTop;
+      outerBot: for (; bottom > top; bottom--) for (let x = 0; x < w; x += 4) if (diff((bottom*w+x)*4)) break outerBot;
+      outerLeft: for (; left < w; left++) for (let y = top; y <= bottom; y += 4) if (diff((y*w+left)*4)) break outerLeft;
+      outerRight: for (; right > left; right--) for (let y = top; y <= bottom; y += 4) if (diff((y*w+right)*4)) break outerRight;
+      const cw = Math.max(10, right - left + 1), ch = Math.max(10, bottom - top + 1);
+      const out = document.createElement('canvas');
+      out.width = cw; out.height = ch;
+      out.getContext('2d').drawImage(srcCanvas, left, top, cw, ch, 0, 0, cw, ch);
+      return out;
+    }
+
+    function applyWatermark(canvas) {
+      const ctx = canvas.getContext('2d');
+      const stamp = `${settings.watermarkText || 'Ács János E.V.'} • ${new Date().toLocaleString('hu-HU')}`;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText(stamp, 12, canvas.height - 9);
+      ctx.restore();
+    }
+
+    function addShot(dataUrl, label) { shots.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), dataUrl, label }); renderShots(); }
+    function renderShots() {
+      document.getElementById('shot-count').textContent = shots.length;
+      document.getElementById('drawer-count').textContent = shots.length;
+      document.getElementById('shot-strip').innerHTML = shots.map(s => `
+        <div class="shot-row">
+          <img src="${s.dataUrl}" alt="${esc(s.label)}">
+          <div class="shot-row-label">${esc(s.label)}</div>
+          <div class="shot-row-actions">
+            <button type="button" onclick="openEditor('${s.id}')"><i class="fa-solid fa-pen"></i></button>
+            <button type="button" onclick="downloadDataUrl('${s.dataUrl}','${makeFileName()}')"><i class="fa-solid fa-download"></i></button>
+            <button type="button" onclick="deleteShot('${s.id}')"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteShot(id) { shots = shots.filter(s => s.id !== id); renderShots(); }
+    function toggleShotDrawer() { document.getElementById('shot-drawer').classList.toggle('open'); }
+    function openShotDrawer(open) { document.getElementById('shot-drawer').classList.toggle('open', !!open); }
+    function importShotFile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { addShot(r.result, f.name); openEditor(shots[0].id); };
+      r.readAsDataURL(f);
+    }
+    function initPasteHandler() {
+      window.addEventListener('paste', e => {
+        const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'));
+        if (!item) return;
+        const r = new FileReader();
+        r.onload = () => { addShot(r.result, 'Vágólap'); openEditor(shots[0].id); toast('Kép beillesztve'); };
+        r.readAsDataURL(item.getAsFile());
+      });
+    }
+
+    function openEditor(id) {
+      const shot = shots.find(s => s.id === id);
+      if (!shot) return;
+      editingShotId = id;
+      const canvas = document.getElementById('shot-canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        canvas.width = img.width; canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        bindCanvasEvents(canvas, ctx);
+        setEditorTool(editorTool);
+        document.getElementById('editor-modal').style.display = 'flex';
+      };
+      img.src = shot.dataUrl;
+    }
+    function closeEditorModal() { document.getElementById('editor-modal').style.display = 'none'; }
+    function setEditorTool(t) { editorTool = t; document.querySelectorAll('.editor-toolbar .btn').forEach(b => b.classList.remove('active')); document.getElementById('tool-' + t)?.classList.add('active'); }
+
+    function bindCanvasEvents(canvas, ctx) {
+      canvas.onpointerdown = e => {
+        const r = canvas.getBoundingClientRect();
+        startX = (e.clientX - r.left) * (canvas.width / r.width);
+        startY = (e.clientY - r.top) * (canvas.height / r.height);
+        isDrawing = true;
+        snapshotData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (editorTool === 'pen') { ctx.beginPath(); ctx.moveTo(startX, startY); }
+      };
+      canvas.onpointermove = e => {
+        if (!isDrawing) return;
+        const r = canvas.getBoundingClientRect();
+        const x = (e.clientX - r.left) * (canvas.width / r.width);
+        const y = (e.clientY - r.top) * (canvas.height / r.height);
+        ctx.lineWidth = 4; ctx.strokeStyle = document.getElementById('editor-color').value; ctx.fillStyle = '#0f172a';
+        if (editorTool === 'pen') { ctx.lineTo(x, y); ctx.stroke(); }
+        else {
+          ctx.putImageData(snapshotData, 0, 0);
+          if (editorTool === 'rect') ctx.strokeRect(startX, startY, x - startX, y - startY);
+          if (editorTool === 'redact') ctx.fillRect(startX, startY, x - startX, y - startY);
+          if (editorTool === 'arrow') drawArrow(ctx, startX, startY, x, y);
+        }
+      };
+      canvas.onpointerup = () => { isDrawing = false; };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2) {
+      const head = 16, angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+      ctx.stroke();
+    }
+
+    function saveEditedShot(download) {
+      const canvas = document.getElementById('shot-canvas');
+      const dataUrl = canvas.toDataURL(settings.format, settings.quality);
+      const idx = shots.findIndex(s => s.id === editingShotId);
+      if (idx !== -1) shots[idx].dataUrl = dataUrl;
+      renderShots();
+      if (download) downloadDataUrl(dataUrl, makeFileName());
+      closeEditorModal();
+      toast('Mentve');
+    }
+
+    async function copyEditedToClipboard() {
+      const canvas = document.getElementById('shot-canvas');
+      canvas.toBlob(async blob => {
+        try { await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]); toast('Vágólapra másolva'); }
+        catch { toast('Vágólap nem engedélyezett'); }
+      }, 'image/png');
+    }
+
+    async function exportShotsPdf() {
+      if (!shots.length) { toast('Nincs kép a csomagban'); return; }
+      const pages = [];
+      for (const s of shots) {
+        const img = await loadImage(s.dataUrl);
+        const c = document.createElement('canvas');
+        c.width = 1240; c.height = 1754;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+        const scale = Math.min((c.width - 80) / img.width, (c.height - 120) / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        ctx.drawImage(img, (c.width - w) / 2, 50, w, h);
+        pages.push(atob(c.toDataURL('image/jpeg', 0.85).split(',')[1]));
+      }
+      const pdfBlob = buildSimpleJpegPdf(pages, 595, 842);
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `EON_Portal_Csomag_${dateTag()}.pdf`; a.click();
+      URL.revokeObjectURL(url);
+      toast('PDF csomag exportálva');
+    }
+
+    function buildSimpleJpegPdf(jpegs, pw, ph) {
+      const enc = new TextEncoder();
+      const chunks = [enc.encode('%PDF-1.4\n')];
+      const offsets = [0];
+      let pos = chunks[0].length;
+      const addObj = (strOrBytes) => { offsets.push(pos); const b = typeof strOrBytes === 'string' ? enc.encode(strOrBytes) : strOrBytes; chunks.push(b); pos += b.length; };
+      const n = jpegs.length, kids = [];
+      for (let i = 0; i < n; i++) kids.push(`${3 + i * 3} 0 R`);
+      addObj('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n');
+      addObj(`2 0 obj << /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >> endobj\n`);
+      for (let i = 0; i < n; i++) {
+        const pageId = 3 + i * 3, imgId = pageId + 1, cntId = pageId + 2;
+        const bin = Uint8Array.from(jpegs[i], ch => ch.charCodeAt(0));
+        const streamCmd = `q ${pw} 0 0 ${ph} 0 0 cm /Im${i} Do Q`;
+        addObj(`${pageId} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im${i} ${imgId} 0 R >> >> /Contents ${cntId} 0 R >> endobj\n`);
+        addObj(`${imgId} 0 obj << /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >> stream\n`);
+        const nl = enc.encode('\nendstream endobj\n');
+        chunks.push(bin, nl); pos += bin.length + nl.length;
+        addObj(`${cntId} 0 obj << /Length ${streamCmd.length} >> stream\n${streamCmd}\nendstream endobj\n`);
+      }
+      const xrefPos = pos;
+      let xref = `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+      for (let i = 1; i < offsets.length; i++) xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      addObj(`${xref}trailer << /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+    function downloadDataUrl(url, name) { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
+    function dateTag() { return new Date().toISOString().slice(0, 10); }
+    function makeFileName() {
+      const ext = settings.format === 'image/jpeg' ? 'jpg' : (settings.format === 'image/webp' ? 'webp' : 'png');
+      const title = (document.getElementById('viewer-title').textContent || 'Portal').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      return `${title}_${dateTag()}.${ext}`;
+    }
+
+    function openSettingsModal() {
+      document.getElementById('set-watermark-text').value = settings.watermarkText;
+      document.getElementById('set-sync-url').value = settings.syncUrl || '';
+      document.getElementById('set-format').value = settings.format;
+      document.getElementById('set-quality').value = settings.quality;
+      document.getElementById('set-autocrop').checked = settings.autoCrop;
+      document.getElementById('set-watermark').checked = settings.watermark;
+      document.getElementById('set-orient').checked = settings.orientationAdapt;
+      document.getElementById('settings-modal').style.display = 'flex';
+    }
+    function closeSettingsModal() { document.getElementById('settings-modal').style.display = 'none'; }
+    function saveSettingsFromModal() {
+      const syncUrl = document.getElementById('set-sync-url').value.trim();
+      applySettings({
+        watermarkText: document.getElementById('set-watermark-text').value.trim() || 'Ács János E.V.',
+        syncUrl,
+        format: document.getElementById('set-format').value,
+        quality: Number(document.getElementById('set-quality').value) || 0.9,
+        autoCrop: document.getElementById('set-autocrop').checked,
+        watermark: document.getElementById('set-watermark').checked,
+        orientationAdapt: document.getElementById('set-orient').checked
+      });
+      if (syncUrl) fetchRemoteQuota(syncUrl);
+      closeSettingsModal();
+      toast('Beállítások mentve');
+    }
+
+    function openModal(id = null) {
+      document.getElementById('module-form').reset();
+      document.getElementById('mod-id').value = '';
+      document.getElementById('modal-title').textContent = id ? 'Alkalmazás szerkesztése' : 'Alkalmazás hozzáadása';
+      if (id) {
+        const m = currentModules.find(x => x.id === id);
+        if (m) {
+          document.getElementById('mod-id').value = m.id;
+          document.getElementById('mod-title').value = m.title || '';
+          document.getElementById('mod-category').value = m.category || '';
+          document.getElementById('mod-desc').value = m.description || '';
+          document.getElementById('mod-url').value = m.url || '';
+          document.getElementById('mod-icon').value = m.icon || 'bolt';
+          document.getElementById('mod-color').value = m.color || '#3b82f6';
+        }
+      }
+      document.getElementById('module-modal').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('module-modal').style.display = 'none'; }
+    function handleSave(e) {
+      e.preventDefault();
+      const data = {
+        id: document.getElementById('mod-id').value || ('mod_' + Date.now()),
+        title: document.getElementById('mod-title').value.trim(),
+        category: document.getElementById('mod-category').value.trim(),
+        description: document.getElementById('mod-desc').value.trim(),
+        url: document.getElementById('mod-url').value.trim(),
+        icon: document.getElementById('mod-icon').value,
+        color: document.getElementById('mod-color').value
+      };
+      const mods = currentModules.slice();
+      const idx = mods.findIndex(m => m.id === document.getElementById('mod-id').value);
+      if (idx !== -1) mods[idx] = data; else mods.push(data);
+      persistModules(mods);
+      closeModal();
+      toast('Mentve');
+    }
+    function confirmDelete(id, title) {
+      if (confirm(`Törlöd: "${title}"?`)) {
+        persistModules(currentModules.filter(m => m.id !== id));
+        toast('Törölve');
+      }
+    }
+    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove('show'), 1600); }
+    function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  </script>
+</body>
+</html>
