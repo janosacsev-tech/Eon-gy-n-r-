@@ -1,0 +1,8 @@
+{
+  "appId": "hu.acsjanos.eonugyintezes",
+  "appName": "EON ügyintézés",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
