@@ -388,4 +388,648 @@
       </div>
       <div class="top-controls">
         <div class="view-switcher">
-          <button type="button" class="view-btn" data-mode="auto" onclick="setViewMode('auto')"><i class="fa-solid fa-wand-magic-sparkles
+          <button type="button" class="view-btn" data-mode="auto" onclick="setViewMode('auto')"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</button>
+          <button type="button" class="view-btn" data-mode="mobile" onclick="setViewMode('mobile')"><i class="fa-solid fa-mobile-screen-button"></i> Mobil</button>
+          <button type="button" class="view-btn" data-mode="desktop" onclick="setViewMode('desktop')"><i class="fa-solid fa-desktop"></i> Asztali</button>
+        </div>
+        <button type="button" class="btn btn-ghost" onclick="openSettingsModal()"><i class="fa-solid fa-sliders"></i> Beállítások</button>
+        <button type="button" class="btn btn-amber" onclick="openShotDrawer(true)"><i class="fa-solid fa-images"></i> Képek (<span id="shot-count">0</span>)</button>
+        <button type="button" class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Új</button>
+      </div>
+    </div>
+    <div id="modules-container" class="modules-list"></div>
+  </div>
+
+  <div id="app-viewer">
+    <div class="viewer-header">
+      <div class="viewer-left">
+        <button type="button" class="btn-back" onclick="closeApp()"><i class="fa-solid fa-arrow-left"></i> Vissza</button>
+        <div class="viewer-title" id="viewer-title">Alkalmazás</div>
+      </div>
+      <div class="viewer-right">
+        <button type="button" class="mini-btn" title="Kicsinyítés" onclick="changeZoom(-10)"><i class="fa-solid fa-minus"></i></button>
+        <span class="zoom-label" id="zoom-label">100%</span>
+        <button type="button" class="mini-btn" title="Nagyítás" onclick="changeZoom(10)"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" class="mini-btn" title="Illesztés" onclick="setZoom(100)"><i class="fa-solid fa-expand"></i></button>
+        <button type="button" class="mini-btn" id="split-btn" title="Osztott nézet" onclick="toggleSplitView()"><i class="fa-solid fa-table-columns"></i></button>
+        <button type="button" class="mini-btn" title="Képernyőkép" onclick="captureScreen()"><i class="fa-solid fa-camera"></i></button>
+        <button type="button" class="mini-btn" title="Galéria" onclick="toggleShotDrawer()"><i class="fa-solid fa-images"></i></button>
+        <button type="button" class="mini-btn" title="Nézetváltás" onclick="cycleViewMode()"><i class="fa-solid fa-mobile-screen" id="viewer-mode-icon"></i></button>
+        <button type="button" class="mini-btn" title="Újratöltés" onclick="reloadApp()"><i class="fa-solid fa-rotate-right"></i></button>
+        <button type="button" class="mini-btn" title="Új lap" onclick="openExternal()"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+      </div>
+    </div>
+
+    <div class="viewer-stage" id="viewer-stage">
+      <div class="pane pane-primary" id="pane-primary">
+        <iframe id="app-iframe" allow="clipboard-read; clipboard-write; camera; geolocation; display-capture" allowfullscreen></iframe>
+      </div>
+      <div class="split-divider" id="split-divider" title="Húzd az arányhoz">⋮</div>
+      <div class="pane pane-secondary" id="pane-secondary">
+        <iframe id="split-iframe" allow="clipboard-read; clipboard-write; camera; geolocation; display-capture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="shot-drawer" id="shot-drawer">
+    <div class="shot-drawer-top">
+      <span><i class="fa-solid fa-camera"></i> Képernyőkép-tár (<span id="drawer-count">0</span>)</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="btn btn-amber btn-sm" onclick="exportShotsPdf()"><i class="fa-solid fa-file-pdf"></i> PDF csomag</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('import-shot-file').click()"><i class="fa-solid fa-upload"></i> Kép betöltés</button>
+        <input type="file" id="import-shot-file" accept="image/*" style="display:none" onchange="importShotFile(event)">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="openShotDrawer(false)"><i class="fa-solid fa-xmark"></i> Bezár</button>
+      </div>
+    </div>
+    <div class="shot-strip" id="shot-strip"></div>
+  </div>
+
+  <div id="module-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-title">Alkalmazás hozzáadása</h2>
+        <button type="button" class="icon-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="module-form" onsubmit="handleSave(event)" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="modal-body">
+          <input type="hidden" id="mod-id">
+          <div class="form-group"><label>Megnevezés</label><input type="text" id="mod-title" class="form-control" required></div>
+          <div class="form-group"><label>Kategória</label><input type="text" id="mod-category" class="form-control"></div>
+          <div class="form-group"><label>Leírás</label><textarea id="mod-desc" class="form-control" rows="3"></textarea></div>
+          <div class="form-group"><label>Web App URL</label><input type="url" id="mod-url" class="form-control"></div>
+          <div class="form-row">
+            <div class="form-group"><label>Ikon</label>
+              <select id="mod-icon" class="form-control">
+                <option value="bolt">Villám</option>
+                <option value="file-signature">Dokumentum</option>
+                <option value="calculator">Kalkulátor</option>
+                <option value="envelope">E-mail</option>
+                <option value="plug">Csatlakozó</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Szín</label>
+              <select id="mod-color" class="form-control">
+                <option value="#f59e0b">Borostyán</option>
+                <option value="#3b82f6">E.ON Kék</option>
+                <option value="#10b981">Zöld</option>
+                <option value="#8b5cf6">Lila</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Mégse</button>
+          <button type="submit" class="btn btn-primary" id="save-btn">Mentés</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Képernyőkép &amp; Nézet beállítások</h2>
+        <button type="button" class="icon-btn" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Vízjegy szöveg</label><input type="text" id="set-watermark-text" class="form-control"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Napi e-mail kvóta (fennmaradó)</label><input type="number" min="0" max="5000" id="set-quota-remaining" class="form-control"></div>
+          <div class="form-group"><label>Napi e-mail limit</label><input type="number" min="1" max="5000" id="set-quota-limit" class="form-control"></div>
+        </div>
+        <div class="form-group"><label>Apps Script kvóta/szinkron URL (opcionális)</label><input type="url" id="set-sync-url" class="form-control" placeholder="https://script.google.com/macros/s/.../exec"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Formátum</label>
+            <select id="set-format" class="form-control">
+              <option value="image/png">PNG (veszteségmentes)</option>
+              <option value="image/jpeg">JPEG (gyors / kisebb)</option>
+              <option value="image/webp">WebP (modern tömörítés)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Minőség (0.4 - 1.0)</label><input type="number" step="0.05" min="0.4" max="1" id="set-quality" class="form-control"></div>
+        </div>
+        <label class="check-row"><input type="checkbox" id="set-autocrop"> Automatikus keret-/széligazítás (Crop)</label>
+        <label class="check-row"><input type="checkbox" id="set-watermark"> Vízjegy és dátumbélyegző ráégetése</label>
+        <label class="check-row"><input type="checkbox" id="set-orient"> Automatikus álló/fekvő igazítás</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeSettingsModal()">Mégse</button>
+        <button type="button" class="btn btn-primary" onclick="saveSettingsFromModal()">Mentés</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor-modal" class="modal-overlay">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h2>Képernyőkép jelölő &amp; kitakaró</h2>
+        <button type="button" class="icon-btn" onclick="closeEditorModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;">
+        <div class="editor-toolbar">
+          <button type="button" class="btn btn-ghost btn-sm active" id="tool-pen" onclick="setEditorTool('pen')"><i class="fa-solid fa-pen"></i> Filc</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-rect" onclick="setEditorTool('rect')"><i class="fa-regular fa-square"></i> Keret</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-arrow" onclick="setEditorTool('arrow')"><i class="fa-solid fa-arrow-right"></i> Nyíl</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-redact" onclick="setEditorTool('redact')"><i class="fa-solid fa-eye-slash"></i> Kitakarás</button>
+          <input type="color" id="editor-color" value="#ef4444" style="width:42px;height:36px;border:none;background:none;">
+        </div>
+        <div class="editor-canvas-wrap"><canvas id="shot-canvas"></canvas></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="copyEditedToClipboard()"><i class="fa-regular fa-copy"></i> Vágólapra</button>
+        <button type="button" class="btn btn-amber" onclick="saveEditedShot(true)"><i class="fa-solid fa-download"></i> Letöltés + Tár</button>
+        <button type="button" class="btn btn-primary" onclick="saveEditedShot(false)"><i class="fa-solid fa-check"></i> Mentés a tárba</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    var STORAGE_MODS = 'EON_PORTAL_MODULES_V1';
+    var STORAGE_SET = 'EON_PORTAL_SETTINGS_V2';
+
+    var DEFAULT_MODULES = [
+      { id: 'mod_arajanlat', title: 'Árajánlatkészítő', description: 'Tételes árajánlatok, kalkulációk, PDF generálás és ügyfélkövetés.', url: '', category: 'Ügyvitel & Kalkuláció', icon: 'bolt', color: '#f59e0b' },
+      { id: 'mod_eon', title: 'E.ON Dokumentumkezelő', description: 'Mérőhelyi adatlapok, C1/C2, meghatalmazások és e-mail kiküldő rendszer.', url: '', category: 'Szolgáltatói Ügyintézés', icon: 'file-signature', color: '#3b82f6' }
+    ];
+
+    var currentModules = [];
+    var activeUrl = '';
+    var shots = [];
+    var editingShotId = null;
+    var editorTool = 'pen';
+    var isDrawing = false, startX = 0, startY = 0, snapshotData = null;
+
+    var settings = {
+      viewMode: 'auto', zoom: 100, splitRatio: 50,
+      autoCrop: true, watermark: true, watermarkText: 'Ács János E.V.',
+      format: 'image/png', quality: 0.9, orientationAdapt: true,
+      syncUrl: '', quotaRemaining: 100, quotaLimit: 100
+    };
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeStorageSet(key, val) {
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function toast(msg) {
+      var el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(function() { el.classList.remove('show'); }, 1600);
+    }
+
+    function renderEmailQuota(remaining, limit) {
+      var el = document.getElementById('email-quota');
+      if (!el) return;
+      var rem = (typeof remaining === 'number' && !isNaN(remaining)) ? remaining : '-';
+      var lim = (typeof limit === 'number' && !isNaN(limit) && limit > 0) ? limit : 100;
+      el.textContent = (rem === '-') ? '-' : (rem + ' / ' + lim);
+    }
+
+    function applyViewMode(mode) {
+      settings.viewMode = (['auto', 'mobile', 'desktop'].indexOf(mode) !== -1) ? mode : 'auto';
+      document.body.classList.remove('force-mobile', 'force-desktop');
+      if (settings.viewMode === 'mobile') document.body.classList.add('force-mobile');
+      if (settings.viewMode === 'desktop') document.body.classList.add('force-desktop');
+      var btns = document.querySelectorAll('.view-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].dataset.mode === settings.viewMode);
+      }
+      var icon = document.getElementById('viewer-mode-icon');
+      if (icon) {
+        icon.className = settings.viewMode === 'desktop'
+          ? 'fa-solid fa-desktop'
+          : (settings.viewMode === 'mobile' ? 'fa-solid fa-mobile-screen-button' : 'fa-solid fa-wand-magic-sparkles');
+      }
+    }
+
+    function setZoom(val, persist) {
+      if (typeof persist === 'undefined') persist = true;
+      var z = Math.max(75, Math.min(150, Number(val) || 100));
+      settings.zoom = z;
+      var lbl = document.getElementById('zoom-label');
+      if (lbl) lbl.textContent = z + '%';
+      var scale = z / 100;
+      var frames = document.querySelectorAll('.pane iframe');
+      for (var i = 0; i < frames.length; i++) {
+        frames[i].style.transform = 'scale(' + scale + ')';
+        frames[i].style.width = (100 / scale) + '%';
+        frames[i].style.height = (100 / scale) + '%';
+      }
+      if (persist) safeStorageSet(STORAGE_SET, JSON.stringify(settings));
+    }
+
+    function applySettings(next, persist) {
+      if (typeof persist === 'undefined') persist = true;
+      if (next && typeof next === 'object') {
+        for (var k in next) {
+          if (Object.prototype.hasOwnProperty.call(next, k)) settings[k] = next[k];
+        }
+      }
+      applyViewMode(settings.viewMode);
+      setZoom(settings.zoom, false);
+      renderEmailQuota(settings.quotaRemaining, settings.quotaLimit);
+      document.documentElement.style.setProperty('--split-ratio', settings.splitRatio + '%');
+      document.body.classList.toggle('auto-orient', !!settings.orientationAdapt);
+      if (persist) safeStorageSet(STORAGE_SET, JSON.stringify(settings));
+    }
+
+    function renderModules(modules) {
+      currentModules = Array.isArray(modules) ? modules : [];
+      var c = document.getElementById('modules-container');
+      if (!c) return;
+      if (!currentModules.length) {
+        c.innerHTML = '<div class="empty-state">Még nincs felvett modul. Kattints az <strong>Új</strong> gombra.</div>';
+        return;
+      }
+      var html = '';
+      for (var idx = 0; idx < currentModules.length; idx++) {
+        var mod = currentModules[idx];
+        var hasUrl = mod.url && mod.url.trim().length > 5;
+        html += '<div class="module-row" style="--row-accent:' + (mod.color || '#3b82f6') + '" onclick="openApp(\'' + mod.id + '\')">' +
+          '<div class="row-icon"><i class="fa-solid fa-' + (mod.icon || 'bolt') + '"></i></div>' +
+          '<div class="row-main">' +
+            '<div class="row-meta">' +
+              '<span class="row-category">' + esc(mod.category || 'Alkalmazás') + '</span>' +
+              '<span class="status-badge ' + (hasUrl ? 'status-ok' : 'status-missing') + '">' + (hasUrl ? 'Link OK' : 'Hiányzik') + '</span>' +
+            '</div>' +
+            '<div class="row-title">' + esc(mod.title) + '</div>' +
+            '<div class="row-desc">' + esc(mod.description || '') + '</div>' +
+          '</div>' +
+          '<div class="row-actions" onclick="event.stopPropagation()">' +
+            '<button type="button" class="icon-btn" title="Feljebb" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveModule(' + idx + ', -1)"><i class="fa-solid fa-arrow-up"></i></button>' +
+            '<button type="button" class="icon-btn" title="Lejjebb" ' + (idx === currentModules.length - 1 ? 'disabled' : '') + ' onclick="moveModule(' + idx + ', 1)"><i class="fa-solid fa-arrow-down"></i></button>' +
+            '<button type="button" class="icon-btn" title="Szerkesztés" onclick="openModal(\'' + mod.id + '\')"><i class="fa-solid fa-pen"></i></button>' +
+            '<button type="button" class="icon-btn delete" title="Törlés" onclick="confirmDelete(\'' + mod.id + '\',\'' + esc(mod.title) + '\')"><i class="fa-solid fa-trash"></i></button>' +
+            '<span class="row-chevron"><i class="fa-solid fa-chevron-right"></i></span>' +
+          '</div>' +
+        '</div>';
+      }
+      c.innerHTML = html;
+    }
+
+    function persistModules(mods) {
+      currentModules = mods;
+      safeStorageSet(STORAGE_MODS, JSON.stringify(currentModules));
+      renderModules(currentModules);
+    }
+
+    function fetchRemoteQuota(url) {
+      if (!url || !window.fetch) return;
+      fetch(url + (url.indexOf('?') !== -1 ? '&' : '?') + 'action=state')
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data && typeof data.emailQuota !== 'undefined' && data.emailQuota !== null) {
+            var val = Number(data.emailQuota);
+            if (!isNaN(val)) {
+              settings.quotaRemaining = val;
+              safeStorageSet(STORAGE_SET, JSON.stringify(settings));
+              renderEmailQuota(settings.quotaRemaining, settings.quotaLimit);
+            }
+          }
+        })
+        .catch(function() {});
+    }
+
+    window.setViewMode = function(mode) { applySettings({ viewMode: mode }); toast('Nézet: ' + mode); };
+    window.cycleViewMode = function() {
+      var o = ['auto', 'mobile', 'desktop'];
+      window.setViewMode(o[(o.indexOf(settings.viewMode) + 1) % o.length]);
+    };
+    window.changeZoom = function(delta) { setZoom(settings.zoom + delta); };
+    window.setZoom = setZoom;
+
+    window.moveModule = function(index, delta) {
+      var target = index + delta;
+      if (target < 0 || target >= currentModules.length) return;
+      var copy = currentModules.slice();
+      var moved = copy.splice(index, 1)[0];
+      copy.splice(target, 0, moved);
+      persistModules(copy);
+      toast('Sorrend mentve');
+    };
+
+    window.openApp = function(id) {
+      var mod = null;
+      for (var i = 0; i < currentModules.length; i++) {
+        if (currentModules[i].id === id) { mod = currentModules[i]; break; }
+      }
+      if (!mod) return;
+      if (!mod.url || mod.url.trim().length < 5) { window.openModal(id); return; }
+      activeUrl = mod.url.trim();
+      document.getElementById('viewer-title').textContent = mod.title;
+      document.getElementById('app-iframe').src = activeUrl;
+      document.getElementById('dashboard-view').style.display = 'none';
+      document.getElementById('app-viewer').style.display = 'flex';
+      setZoom(settings.zoom, false);
+    };
+
+    window.closeApp = function() {
+      document.body.classList.remove('split-active');
+      document.getElementById('split-btn').classList.remove('active');
+      document.getElementById('app-viewer').style.display = 'none';
+      document.getElementById('app-iframe').src = 'about:blank';
+      document.getElementById('split-iframe').src = 'about:blank';
+      document.getElementById('dashboard-view').style.display = 'block';
+    };
+
+    window.reloadApp = function() { if (activeUrl) document.getElementById('app-iframe').src = activeUrl; };
+    window.openExternal = function() { if (activeUrl) window.open(activeUrl, '_blank'); };
+
+    function ensureSplitSecondaryLoaded() {
+      var sec = document.getElementById('split-iframe');
+      if (!sec.src || sec.src === 'about:blank') {
+        for (var i = 0; i < currentModules.length; i++) {
+          var m = currentModules[i];
+          if (m.url && m.url.trim() !== activeUrl) { sec.src = m.url.trim(); break; }
+        }
+      }
+    }
+
+    window.toggleSplitView = function() {
+      var active = document.body.classList.toggle('split-active');
+      document.getElementById('split-btn').classList.toggle('active', active);
+      if (active) ensureSplitSecondaryLoaded();
+    };
+
+    function addShot(dataUrl, label) {
+      shots.unshift({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), dataUrl: dataUrl, label: label });
+      renderShots();
+    }
+
+    function renderShots() {
+      document.getElementById('shot-count').textContent = shots.length;
+      document.getElementById('drawer-count').textContent = shots.length;
+      var html = '';
+      for (var i = 0; i < shots.length; i++) {
+        var s = shots[i];
+        html += '<div class="shot-row">' +
+          '<img src="' + s.dataUrl + '" alt="' + esc(s.label) + '">' +
+          '<div class="shot-row-label">' + esc(s.label) + '</div>' +
+          '<div class="shot-row-actions">' +
+            '<button type="button" onclick="openEditor(\'' + s.id + '\')"><i class="fa-solid fa-pen"></i></button>' +
+            '<button type="button" onclick="downloadDataUrl(\'' + s.dataUrl + '\',\'' + makeFileName() + '\')"><i class="fa-solid fa-download"></i></button>' +
+            '<button type="button" onclick="deleteShot(\'' + s.id + '\')"><i class="fa-solid fa-trash"></i></button>' +
+          '</div>' +
+        '</div>';
+      }
+      document.getElementById('shot-strip').innerHTML = html;
+    }
+
+    window.deleteShot = function(id) {
+      shots = shots.filter(function(s) { return s.id !== id; });
+      renderShots();
+    };
+    window.toggleShotDrawer = function() { document.getElementById('shot-drawer').classList.toggle('open'); };
+    window.openShotDrawer = function(open) { document.getElementById('shot-drawer').classList.toggle('open', !!open); };
+
+    window.importShotFile = function(e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function() { addShot(r.result, f.name); window.openEditor(shots[0].id); };
+      r.readAsDataURL(f);
+    };
+
+    window.captureScreen = function() {
+      var viewerVisible = document.getElementById('app-viewer').style.display === 'flex';
+      if (!viewerVisible && window.html2canvas) {
+        window.html2canvas(document.getElementById('dashboard-view'), { backgroundColor: '#0f172a', scale: 1.5 })
+          .then(function(canvas) {
+            var dataUrl = canvas.toDataURL(settings.format, settings.quality);
+            addShot(dataUrl, document.getElementById('viewer-title').textContent || 'Portal');
+            downloadDataUrl(dataUrl, makeFileName());
+            window.openShotDrawer(true);
+            toast('Képernyőkép mentve');
+          })
+          .catch(function() {
+            toast('Képernyőkép megszakítva');
+            window.openShotDrawer(true);
+          });
+      } else {
+        toast('Használd a Kép betöltés gombot!');
+        window.openShotDrawer(true);
+      }
+    };
+
+    window.openEditor = function(id) {
+      var shot = null;
+      for (var i = 0; i < shots.length; i++) {
+        if (shots[i].id === id) { shot = shots[i]; break; }
+      }
+      if (!shot) return;
+      editingShotId = id;
+      var canvas = document.getElementById('shot-canvas');
+      var ctx = canvas.getContext('2d');
+      var img = new Image();
+      img.onload = function() {
+        canvas.width = img.width; canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        bindCanvasEvents(canvas, ctx);
+        window.setEditorTool(editorTool);
+        document.getElementById('editor-modal').style.display = 'flex';
+      };
+      img.src = shot.dataUrl;
+    };
+    window.closeEditorModal = function() { document.getElementById('editor-modal').style.display = 'none'; };
+    window.setEditorTool = function(t) {
+      editorTool = t;
+      var btns = document.querySelectorAll('.editor-toolbar .btn');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+      var active = document.getElementById('tool-' + t);
+      if (active) active.classList.add('active');
+    };
+
+    function bindCanvasEvents(canvas, ctx) {
+      canvas.onpointerdown = function(e) {
+        var r = canvas.getBoundingClientRect();
+        startX = (e.clientX - r.left) * (canvas.width / r.width);
+        startY = (e.clientY - r.top) * (canvas.height / r.height);
+        isDrawing = true;
+        snapshotData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (editorTool === 'pen') { ctx.beginPath(); ctx.moveTo(startX, startY); }
+      };
+      canvas.onpointermove = function(e) {
+        if (!isDrawing) return;
+        var r = canvas.getBoundingClientRect();
+        var x = (e.clientX - r.left) * (canvas.width / r.width);
+        var y = (e.clientY - r.top) * (canvas.height / r.height);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = document.getElementById('editor-color').value;
+        ctx.fillStyle = '#0f172a';
+        if (editorTool === 'pen') { ctx.lineTo(x, y); ctx.stroke(); }
+        else {
+          ctx.putImageData(snapshotData, 0, 0);
+          if (editorTool === 'rect') ctx.strokeRect(startX, startY, x - startX, y - startY);
+          if (editorTool === 'redact') ctx.fillRect(startX, startY, x - startX, y - startY);
+          if (editorTool === 'arrow') {
+            var head = 16, angle = Math.atan2(y - startY, x - startX);
+            ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(x, y); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x - head * Math.cos(angle - Math.PI / 6), y - head * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(x, y); ctx.lineTo(x - head * Math.cos(angle + Math.PI / 6), y - head * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+          }
+        }
+      };
+      canvas.onpointerup = function() { isDrawing = false; };
+    }
+
+    window.saveEditedShot = function(download) {
+      var canvas = document.getElementById('shot-canvas');
+      var dataUrl = canvas.toDataURL(settings.format, settings.quality);
+      for (var i = 0; i < shots.length; i++) {
+        if (shots[i].id === editingShotId) { shots[i].dataUrl = dataUrl; break; }
+      }
+      renderShots();
+      if (download) downloadDataUrl(dataUrl, makeFileName());
+      window.closeEditorModal();
+      toast('Mentve');
+    };
+
+    window.copyEditedToClipboard = function() {
+      var canvas = document.getElementById('shot-canvas');
+      if (!canvas.toBlob || !navigator.clipboard) { toast('Vágólap nem engedélyezett'); return; }
+      canvas.toBlob(function(blob) {
+        try {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(function() { toast('Vágólapra másolva'); })
+            .catch(function() { toast('Vágólap nem engedélyezett'); });
+        } catch (e) { toast('Vágólap nem engedélyezett'); }
+      }, 'image/png');
+    };
+
+    window.exportShotsPdf = function() {
+      toast('PDF export: mentsd el a képeket a letöltés ikonnal');
+    };
+
+    function downloadDataUrl(url, name) {
+      var a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+    }
+    window.downloadDataUrl = downloadDataUrl;
+
+    function dateTag() { return new Date().toISOString().slice(0, 10); }
+    function makeFileName() {
+      var ext = settings.format === 'image/jpeg' ? 'jpg' : (settings.format === 'image/webp' ? 'webp' : 'png');
+      var title = (document.getElementById('viewer-title').textContent || 'Portal').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      return title + '_' + dateTag() + '.' + ext;
+    }
+
+    window.openSettingsModal = function() {
+      document.getElementById('set-watermark-text').value = settings.watermarkText;
+      document.getElementById('set-quota-remaining').value = (typeof settings.quotaRemaining === 'number') ? settings.quotaRemaining : 100;
+      document.getElementById('set-quota-limit').value = (typeof settings.quotaLimit === 'number') ? settings.quotaLimit : 100;
+      document.getElementById('set-sync-url').value = settings.syncUrl || '';
+      document.getElementById('set-format').value = settings.format;
+      document.getElementById('set-quality').value = settings.quality;
+      document.getElementById('set-autocrop').checked = !!settings.autoCrop;
+      document.getElementById('set-watermark').checked = !!settings.watermark;
+      document.getElementById('set-orient').checked = !!settings.orientationAdapt;
+      document.getElementById('settings-modal').style.display = 'flex';
+    };
+    window.closeSettingsModal = function() { document.getElementById('settings-modal').style.display = 'none'; };
+    window.saveSettingsFromModal = function() {
+      var syncUrl = document.getElementById('set-sync-url').value.trim();
+      var quotaLimit = Math.max(1, Number(document.getElementById('set-quota-limit').value) || 100);
+      var quotaRemaining = Math.max(0, Math.min(quotaLimit, Number(document.getElementById('set-quota-remaining').value) || 0));
+      applySettings({
+        watermarkText: document.getElementById('set-watermark-text').value.trim() || 'Ács János E.V.',
+        quotaRemaining: quotaRemaining,
+        quotaLimit: quotaLimit,
+        syncUrl: syncUrl,
+        format: document.getElementById('set-format').value,
+        quality: Number(document.getElementById('set-quality').value) || 0.9,
+        autoCrop: document.getElementById('set-autocrop').checked,
+        watermark: document.getElementById('set-watermark').checked,
+        orientationAdapt: document.getElementById('set-orient').checked
+      });
+      if (syncUrl) fetchRemoteQuota(syncUrl);
+      window.closeSettingsModal();
+      toast('Beállítások mentve');
+    };
+
+    window.openModal = function(id) {
+      document.getElementById('module-form').reset();
+      document.getElementById('mod-id').value = '';
+      document.getElementById('modal-title').textContent = id ? 'Alkalmazás szerkesztése' : 'Alkalmazás hozzáadása';
+      if (id) {
+        for (var i = 0; i < currentModules.length; i++) {
+          var m = currentModules[i];
+          if (m.id === id) {
+            document.getElementById('mod-id').value = m.id;
+            document.getElementById('mod-title').value = m.title || '';
+            document.getElementById('mod-category').value = m.category || '';
+            document.getElementById('mod-desc').value = m.description || '';
+            document.getElementById('mod-url').value = m.url || '';
+            document.getElementById('mod-icon').value = m.icon || 'bolt';
+            document.getElementById('mod-color').value = m.color || '#3b82f6';
+            break;
+          }
+        }
+      }
+      document.getElementById('module-modal').style.display = 'flex';
+    };
+    window.closeModal = function() { document.getElementById('module-modal').style.display = 'none'; };
+    window.handleSave = function(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var existingId = document.getElementById('mod-id').value;
+      var data = {
+        id: existingId || ('mod_' + Date.now()),
+        title: document.getElementById('mod-title').value.trim(),
+        category: document.getElementById('mod-category').value.trim(),
+        description: document.getElementById('mod-desc').value.trim(),
+        url: document.getElementById('mod-url').value.trim(),
+        icon: document.getElementById('mod-icon').value,
+        color: document.getElementById('mod-color').value
+      };
+      var mods = currentModules.slice();
+      var idx = -1;
+      if (existingId) {
+        for (var i = 0; i < mods.length; i++) {
+          if (mods[i].id === existingId) { idx = i; break; }
+        }
+      }
+      if (idx !== -1) mods[idx] = data; else mods.push(data);
+      persistModules(mods);
+      window.closeModal();
+      toast('Mentve');
+    };
+    window.confirmDelete = function(id, title) {
+      if (window.confirm('Törlöd: "' + title + '"?')) {
+        persistModules(currentModules.filter(function(m) { return m.id !== id; }));
+        toast('Törölve');
+      }
+    };
+
+    (function initApp() {
+      try {
+        var rawSet = safeStorageGet(STORAGE_SET);
+        if (rawSet) applySettings(JSON.parse(rawSet), false);
+      } catch (e) {}
+      try {
+        var rawMods = safeStorageGet(STORAGE_MODS);
+        var parsed = rawMods ? JSON.parse(rawMods) : null;
+        currentModules = (Array.isArray(parsed) && parsed.length) ? parsed : DEFAULT_MODULES.slice();
+      } catch (e) {
+        currentModules = DEFAULT_MODULES.slice();
+      }
+      applyViewMode(settings.viewMode);
+      renderModules(currentModules);
+      renderEmailQuota(settings.quotaRemaining, settings.quotaLimit);
+      if (settings.syncUrl) fetchRemoteQuota(settings.syncUrl);
+    })();
+  </script>
+</body>
+</html>
