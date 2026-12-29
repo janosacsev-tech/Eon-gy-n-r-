@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -28,6 +28,7 @@ jobs:
 
       - name: Ensure logo.jpg in www
         run: |
+          mkdir -p www
           if [ -f "logo.jpg" ]; then
             cp logo.jpg www/logo.jpg
           elif [ -f "resources/logo.jpg" ]; then
@@ -41,9 +42,24 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Check Android launcher icons
+      - name: Apply logo.jpg as base Android app icon
         run: |
-          ls -la android/app/src/main/res/mipmap-* || true
+          SRC_LOGO=""
+          if [ -f "logo.jpg" ]; then
+            SRC_LOGO="logo.jpg"
+          elif [ -f "resources/logo.jpg" ]; then
+            SRC_LOGO="resources/logo.jpg"
+          fi
+          if [ -n "$SRC_LOGO" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            for d in android/app/src/main/res/mipmap-*; do
+              if [ -d "$d" ]; then
+                rm -f "$d"/ic_launcher*.png "$d"/ic_launcher*.webp
+                cp "$SRC_LOGO" "$d/ic_launcher.jpg"
+                cp "$SRC_LOGO" "$d/ic_launcher_round.jpg"
+              fi
+            done
+          fi
 
       - name: Build Debug APK
         run: |
