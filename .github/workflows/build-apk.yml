@@ -18,7 +18,7 @@ jobs:
           node-version: "20"
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "17"
@@ -41,22 +41,15 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Apply logo.jpg as launcher icon
+      - name: Check Android launcher icons
         run: |
-          SRC_LOGO=""
-          if [ -f "logo.jpg" ]; then SRC_LOGO="logo.jpg"; fi
-          if [ -f "resources/logo.jpg" ]; then SRC_LOGO="resources/logo.jpg"; fi
-          if [ -n "$SRC_LOGO" ]; then
-            for d in android/app/src/main/res/mipmap-*; do
-              [ -d "$d" ] && cp "$SRC_LOGO" "$d/ic_launcher.jpg" && cp "$SRC_LOGO" "$d/ic_launcher_round.jpg"
-            done
-          fi
+          ls -la android/app/src/main/res/mipmap-* || true
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
